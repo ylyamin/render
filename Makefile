@@ -18,7 +18,7 @@ else
 endif
 
 # Sources
-SRC +=	$(SRC_DIR)/woodeneye-008.c
+SRC +=	$(SRC_DIR)/hello.c
 INC +=	$(SRC_DIR)
 
 #include $(SRC_DIR)/components/Makefile
@@ -53,7 +53,7 @@ $(BUILD_DIR)/$(TARGET_NAME).exe: #$(OBJS)
 	$(CMD_PREFIX)${LD} $(SRC) -o $(BUILD_DIR)/$(TARGET_NAME).exe ${LFLAGS}
 #cp $(SRC_DIR)/SDL3.dll $(BUILD_DIR)
 
-all: $(BUILD_DIR)/$(TARGET_NAME).exe
+all: clean $(BUILD_DIR)/$(TARGET_NAME).exe run
 
 run: 
 	./$(BUILD_DIR)/$(TARGET_NAME).exe
