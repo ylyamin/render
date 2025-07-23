@@ -18,7 +18,8 @@ else
 endif
 
 # Sources
-SRC +=	$(SRC_DIR)/hello.c
+SRC +=	$(SRC_DIR)/entry.c
+SRC +=	$(SRC_DIR)/render.c
 INC +=	$(SRC_DIR)
 
 #include $(SRC_DIR)/components/Makefile
@@ -32,7 +33,7 @@ OBJCOPY = objcopy
 OBDUMP = objdump
 SIZE = size
 
-CFLAGS = -lSDL3
+CFLAGS =
 LFLAGS = -lSDL3
 
 # Sources
@@ -43,24 +44,26 @@ DEPS = $(OBJS:.o=.d)
 INC_FLAGS = $(addprefix -I,$(INC))
 
 # Targets
-#$(BUILD_DIR)/%.c.o: %.c
-#	@echo CC $<
-#	$(CMD_PREFIX)mkdir -p $(dir $@)
-#	$(CMD_PREFIX)$(CC) $(INC_FLAGS) $(CFLAGS) -c $< -o $@ 
+$(BUILD_DIR)/%.c.o: %.c
+	@echo CC $<
+	$(CMD_PREFIX)mkdir -p $(dir $@)
+	$(CMD_PREFIX)$(CC) $(INC_FLAGS) $(CFLAGS) -c $< -o $@ 
 
-$(BUILD_DIR)/$(TARGET_NAME).exe: #$(OBJS)
+build: $(BUILD_DIR)/$(TARGET_NAME).exe
+
+$(BUILD_DIR)/$(TARGET_NAME).exe: $(OBJS)
 	@echo LD $(BUILD_DIR)/$(TARGET_NAME).exe
-	$(CMD_PREFIX)${LD} $(SRC) -o $(BUILD_DIR)/$(TARGET_NAME).exe ${LFLAGS}
+	$(CMD_PREFIX)${LD} -o $(BUILD_DIR)/$(TARGET_NAME).exe $(OBJS) ${LFLAGS} 
 #cp $(SRC_DIR)/SDL3.dll $(BUILD_DIR)
 
-all: clean $(BUILD_DIR)/$(TARGET_NAME).exe run
-
 run: 
-	./$(BUILD_DIR)/$(TARGET_NAME).exe
+	start $(BUILD_DIR)/$(TARGET_NAME).exe
 
 clean:
 	@echo REMOVE $(BUILD_DIR)/
 	$(CMD_PREFIX)rm -rf $(BUILD_DIR)/*
+
+all: clean build #run
 
 -include $(DEPS)
 .PHONY: all clean
