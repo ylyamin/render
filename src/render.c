@@ -118,7 +118,8 @@ void get_render(SDL_Renderer *renderer, int screen_width, int screen_height)
 {
 	// Set up rotation matrices
     mat4_t matRotZ, matRotX;
-    fTheta += 0.000001f * (float)SDL_GetTicks();
+
+    fTheta = 0.001f * SDL_NS_TO_MS(SDL_GetTicksNS());
 
     matRotZ.matrix[0][0] = 0;
     matRotZ.matrix[0][1] = 0;

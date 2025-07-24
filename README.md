@@ -14,3 +14,7 @@ C:\msys64\usr\bin
 2. Build
 gcc hello.c -o hello.exe -lSDL3
 ./hello.exe
+
+3. resilt
+
+![result](doc/result.gif)
