@@ -5,6 +5,7 @@
 
 # Variables
 TARGET_NAME = app
+TARGET_EXT = exe
 BUILD_DIR = build
 SRC_DIR = src
 .DEFAULT_GOAL := all
@@ -49,19 +50,19 @@ $(BUILD_DIR)/%.c.o: %.c
 	$(CMD_PREFIX)mkdir -p $(dir $@)
 	$(CMD_PREFIX)$(CC) $(INC_FLAGS) $(CFLAGS) -c $< -o $@ 
 
-build: $(BUILD_DIR)/$(TARGET_NAME).exe
+build: $(BUILD_DIR)/$(TARGET_NAME).$(TARGET_EXT)
 
-$(BUILD_DIR)/$(TARGET_NAME).exe: $(OBJS)
-	@echo LD $(BUILD_DIR)/$(TARGET_NAME).exe
-	$(CMD_PREFIX)${LD} -o $(BUILD_DIR)/$(TARGET_NAME).exe $(OBJS) ${LFLAGS} 
+$(BUILD_DIR)/$(TARGET_NAME).$(TARGET_EXT): $(OBJS)
+	@echo LD $(BUILD_DIR)/$(TARGET_NAME).$(TARGET_EXT)
+	$(CMD_PREFIX)${LD} -o $(BUILD_DIR)/$(TARGET_NAME).$(TARGET_EXT) $(OBJS) ${LFLAGS} 
 #cp $(SRC_DIR)/SDL3.dll $(BUILD_DIR)
 
 run: 
-	start $(BUILD_DIR)/$(TARGET_NAME).exe
+	start $(BUILD_DIR)/$(TARGET_NAME).$(TARGET_EXT)
 
 clean:
 	@echo REMOVE $(BUILD_DIR)/
-	$(CMD_PREFIX)rm -rf $(BUILD_DIR)/*
+	$(CMD_PREFIX)rm -rf $(BUILD_DIR)/$(TARGET_NAME).$(TARGET_EXT)
 
 all: clean build #run
 

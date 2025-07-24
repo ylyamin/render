@@ -28,6 +28,8 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[])
         SDL_Log("Couldn't create window and renderer: %s", SDL_GetError());
         return SDL_APP_FAILURE;
     }
+
+    init_render(WIDTH, HEIGHT);
     return SDL_APP_CONTINUE;
 }
 
@@ -45,16 +47,16 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event)
 /* This function runs once per frame, and is the heart of the program. */
 SDL_AppResult SDL_AppIterate(void *appstate)
 {
+    SDL_SetRenderDrawColor(renderer, 0, 0, 0, SDL_ALPHA_OPAQUE);    /* black, full alpha */
+    SDL_RenderClear(renderer);  /* clear the window to the draw color. */
+    
+    SDL_SetRenderDrawColor(renderer, 255, 255, 255, SDL_ALPHA_OPAQUE);  /* white, full alpha */
+    //SDL_RenderPoint(renderer, 10, 10);
+    //SDL_RenderLine(renderer, 0, 0, WIDTH, HEIGHT);
+ 
+    get_render(renderer, WIDTH, HEIGHT);
 
-    get_frame();
-
-    SDL_SetRenderDrawColor(renderer, 255, 255, 255, SDL_ALPHA_OPAQUE);  /* blue, full alpha */
-
-    SDL_RenderPoint(renderer, 10, 10);
-
-    SDL_RenderLine(renderer, 0, 0, WIDTH, HEIGHT);
-
-    SDL_RenderPresent(renderer);
+    SDL_RenderPresent(renderer);    /* put the newly-cleared rendering on the screen. */
 
     return SDL_APP_CONTINUE;
 }
