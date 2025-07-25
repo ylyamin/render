@@ -5,7 +5,7 @@
 #ifndef RENDER_H_
 #define RENDER_H_
 
-void init_render(int screen_width,int screen_height);
-void get_render(SDL_Renderer *renderer, int screen_width, int screen_height);
+void render_init(int screen_width,int screen_height);
+void render_update(SDL_Renderer *renderer, int screen_width, int screen_height, int elapsed_time_ms);
 
-#endif  //CONFIG_H_
+#endif  //RENDER_H_

@@ -19,7 +19,7 @@ else
 endif
 
 # Sources
-SRC +=	$(SRC_DIR)/entry.c
+SRC +=	$(SRC_DIR)/sdl_backend.c
 SRC +=	$(SRC_DIR)/render.c
 INC +=	$(SRC_DIR)
 

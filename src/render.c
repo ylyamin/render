@@ -3,6 +3,7 @@
  * Author: ylyamin
  */
 #include <SDL3/SDL.h>
+#include <sdl_backend.h>
 #include <stdio.h>
 #include <math.h>
 
@@ -18,7 +19,7 @@ typedef struct
 
 typedef struct
 { 
-    triangle_t triangle[100];
+    triangle_t triangle[100]; //TODO: change to malloc
 } mesh_t;
 
 typedef struct
@@ -27,15 +28,15 @@ typedef struct
 } mat4_t;
 
 
-mesh_t cube;
-mat4_t mat_proj;
+mesh_t model;
+mat4_t mat_proj, matRotZ, matRotX;
 
 void multiply_matrix_vector(vec3_t * input, vec3_t * output, mat4_t * matrix);
 
-void init_render(int screen_width,int screen_height)
+void render_init(int screen_width,int screen_height)
 {
-    cube = (mesh_t){ 
-
+    // cube model
+    model = (mesh_t){ 
         (triangle_t) 
         //SOUTH
         { 0.0f, 0.0f, 0.0f,    0.0f, 1.0f, 0.0f,    1.0f, 1.0f, 0.0f },
@@ -64,28 +65,15 @@ void init_render(int screen_width,int screen_height)
 	float fAspectRatio = (float) screen_height / (float) screen_width;
 	float fFovRad = 1.0f / tanf(fFov * 0.5f / 180.0f * 3.14159f);
 
-    mat_proj = (mat4_t){
-        .matrix[0][0] = fAspectRatio * fFovRad,
-        .matrix[0][1] = 0.0f,
-        .matrix[0][2] = 0.0f,
-        .matrix[0][3] = 0.0f,
+    memset(mat_proj.matrix, 0, sizeof(mat_proj.matrix[0][0]) * 4 * 4);
 
-        .matrix[1][0] = 0.0f,
-		.matrix[1][1] = fFovRad,
-        .matrix[1][2] = 0.0f,
-        .matrix[1][3] = 0.0f,
-
-        .matrix[2][0] = 0.0f,
-        .matrix[2][1] = 0.0f,
-		.matrix[2][2] = fFar / (fFar - fNear),
-		.matrix[2][3] = 1.0f,
-
-        .matrix[3][0] = 0.0f,
-        .matrix[3][1] = 0.0f,
-		.matrix[3][2] = (-fFar * fNear) / (fFar - fNear),
-		.matrix[3][3] = 0.0f,
-    };
-    printf("render inited\n\r");
+    mat_proj.matrix[0][0] = fAspectRatio * fFovRad,
+	mat_proj.matrix[1][1] = fFovRad,
+	mat_proj.matrix[2][2] = fFar / (fFar - fNear),
+	mat_proj.matrix[2][3] = 1.0f,
+	mat_proj.matrix[3][2] = (-fFar * fNear) / (fFar - fNear),
+ 
+    printf("render init complite\n\r");
 }
 
 void multiply_matrix_vector(vec3_t * input, vec3_t * output, mat4_t * matrix)
@@ -101,65 +89,15 @@ void multiply_matrix_vector(vec3_t * input, vec3_t * output, mat4_t * matrix)
     }
 }
 
-void DrawTriangle(SDL_Renderer *renderer, int x1, int y1, int x2, int y2, int x3, int y3)
-{
+triangle_t origin, triangleProj, triangleTranslated, triRotatedZ, triRotatedZX;
 
-    //printf("SDL x1:%d, y1:%d, x2:%d, y2:%d, x3:%d, y3:%d\n\r", x1, y1, x2, y2, x3, y3);
-
-
-    SDL_RenderLine(renderer, x1, y1, x2, y2);
-    SDL_RenderLine(renderer, x2, y2, x3, y3);
-    SDL_RenderLine(renderer, x3, y3, x1, y1);
-}
-
-float fTheta;
-
-void get_render(SDL_Renderer *renderer, int screen_width, int screen_height)
+void render_update(SDL_Renderer *renderer, int screen_width, int screen_height, int elapsed_time_ms)
 {
 	// Set up rotation matrices
-    mat4_t matRotZ, matRotX;
+    float fTheta = 0.001f * elapsed_time_ms;
 
-    fTheta = 0.001f * SDL_NS_TO_MS(SDL_GetTicksNS());
-
-    matRotZ.matrix[0][0] = 0;
-    matRotZ.matrix[0][1] = 0;
-    matRotZ.matrix[0][2] = 0;
-    matRotZ.matrix[0][3] = 0;
-
-    matRotZ.matrix[1][0] = 0;
-    matRotZ.matrix[1][1] = 0;
-    matRotZ.matrix[1][2] = 0;
-    matRotZ.matrix[1][3] = 0;
-
-    matRotZ.matrix[2][0] = 0;
-    matRotZ.matrix[2][1] = 0;
-    matRotZ.matrix[2][2] = 0;
-    matRotZ.matrix[2][3] = 0;
-
-    matRotZ.matrix[3][0] = 0;
-    matRotZ.matrix[3][1] = 0;
-    matRotZ.matrix[3][2] = 0;
-    matRotZ.matrix[3][3] = 0;
-
-    matRotX.matrix[0][0] = 0;
-    matRotX.matrix[0][1] = 0;
-    matRotX.matrix[0][2] = 0;
-    matRotX.matrix[0][3] = 0;
-
-    matRotX.matrix[1][0] = 0;
-    matRotX.matrix[1][1] = 0;
-    matRotX.matrix[1][2] = 0;
-    matRotX.matrix[1][3] = 0;
-
-    matRotX.matrix[2][0] = 0;
-    matRotX.matrix[2][1] = 0;
-    matRotX.matrix[2][2] = 0;
-    matRotX.matrix[2][3] = 0;
-
-    matRotX.matrix[3][0] = 0;
-    matRotX.matrix[3][1] = 0;
-    matRotX.matrix[3][2] = 0;
-    matRotZ.matrix[3][3] = 0;
+    memset(matRotZ.matrix, 0, sizeof(matRotZ.matrix[0][0]) * 4 * 4);
+    memset(matRotX.matrix, 0, sizeof(matRotX.matrix[0][0]) * 4 * 4);
 
     // Rotation Z
     matRotZ.matrix[0][0] = cosf(fTheta);
@@ -178,11 +116,10 @@ void get_render(SDL_Renderer *renderer, int screen_width, int screen_height)
     matRotX.matrix[3][3] = 1;
 
     //drow triangles
-    int size = 12;
+    int size = 12; //TODO: change
     for (int i = 0; i < size; i++)
     {
-        triangle_t origin, triangleProj, triangleTranslated, triRotatedZ, triRotatedZX;;
-        origin = cube.triangle[i];
+        origin = model.triangle[i];
 
         // Rotate in Z-Axis
         multiply_matrix_vector(&origin.point[0], &triRotatedZ.point[0], &matRotZ);
@@ -223,14 +160,5 @@ void get_render(SDL_Renderer *renderer, int screen_width, int screen_height)
 				     (int) triangleProj.point[1].x, (int) triangleProj.point[1].y,
 				     (int) triangleProj.point[2].x, (int) triangleProj.point[2].y
                     );
-
-
     } 
-        
-    
-
-
-
-
-
 }
