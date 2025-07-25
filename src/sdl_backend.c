@@ -70,3 +70,15 @@ void DrawTriangle(SDL_Renderer *renderer, int x1, int y1, int x2, int y2, int x3
     SDL_RenderLine(renderer, x2, y2, x3, y3);
     SDL_RenderLine(renderer, x3, y3, x1, y1);
 }
+
+void FillTriangle(SDL_Renderer *renderer, int x1, int y1, int x2, int y2, int x3, int y3, float color)
+{
+    SDL_Vertex vertices[] = {
+                            {.position = {.x = x1, .y = y1}, .color = {.r = color, .g = color, .b = color, .a = 1.0f}},
+                            {.position = {.x = x2, .y = y2}, .color = {.r = color, .g = color, .b = color, .a = 1.0f}},
+                            {.position = {.x = x3, .y = y3}, .color = {.r = color, .g = color, .b = color, .a = 1.0f}}
+                            };
+
+    SDL_RenderGeometry(renderer, NULL, vertices, 3, NULL, 0);
+}
+

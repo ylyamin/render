@@ -90,9 +90,12 @@ void multiply_matrix_vector(vec3_t * input, vec3_t * output, mat4_t * matrix)
 }
 
 triangle_t origin, triangleProj, triangleTranslated, triRotatedZ, triRotatedZX;
+vec3_t camera;
 
 void render_update(SDL_Renderer *renderer, int screen_width, int screen_height, int elapsed_time_ms)
 {
+    memset(&camera, 0, sizeof(camera.x) * 3);
+
 	// Set up rotation matrices
     float fTheta = 0.001f * elapsed_time_ms;
 
@@ -137,28 +140,74 @@ void render_update(SDL_Renderer *renderer, int screen_width, int screen_height, 
         triangleTranslated.point[1].z = triRotatedZX.point[1].z + 3.0f;
         triangleTranslated.point[2].z = triRotatedZX.point[2].z + 3.0f;
 
-        // Projection
-        multiply_matrix_vector(&triangleTranslated.point[0], &triangleProj.point[0], &mat_proj);
-        multiply_matrix_vector(&triangleTranslated.point[1], &triangleProj.point[1], &mat_proj);
-        multiply_matrix_vector(&triangleTranslated.point[2], &triangleProj.point[2], &mat_proj);
+		// Use Cross-Product to get surface normal
+		vec3_t normal, line1, line2;
+		line1.x = triangleTranslated.point[1].x - triangleTranslated.point[0].x;
+        line1.y = triangleTranslated.point[1].y - triangleTranslated.point[0].y;
+        line1.z = triangleTranslated.point[1].z - triangleTranslated.point[0].z;
 
-        // Scale into view
-        triangleProj.point[0].x += 1.0f; triangleProj.point[0].y += 1.0f;
-        triangleProj.point[1].x += 1.0f; triangleProj.point[1].y += 1.0f;
-        triangleProj.point[2].x += 1.0f; triangleProj.point[2].y += 1.0f;
+        line2.x = triangleTranslated.point[2].x - triangleTranslated.point[0].x;
+        line2.y = triangleTranslated.point[2].y - triangleTranslated.point[0].y;
+        line2.z = triangleTranslated.point[2].z - triangleTranslated.point[0].z;
 
-        triangleProj.point[0].x *= 0.5f * (float)screen_width;
-        triangleProj.point[0].y *= 0.5f * (float)screen_height;
-        triangleProj.point[1].x *= 0.5f * (float)screen_width;
-        triangleProj.point[1].y *= 0.5f * (float)screen_height;
-        triangleProj.point[2].x *= 0.5f * (float)screen_width;
-        triangleProj.point[2].y *= 0.5f * (float)screen_height;
+        normal.x = line1.y * line2.z - line1.z * line2.y;
+        normal.y = line1.z * line2.x - line1.x * line2.z;
+        normal.z = line1.x * line2.y - line1.y * line2.x;
 
+        // It's normally normal to normalise the normal
+        float l = sqrtf(normal.x*normal.x + normal.y*normal.y + normal.z*normal.z);
+        normal.x /= l; normal.y /= l; normal.z /= l; //TODO: draw normals
+
+
+        float dp;
+
+		if( normal.x * (triangleTranslated.point[0].x - camera.x) + 
+		    normal.y * (triangleTranslated.point[0].y - camera.y) +
+		    normal.z * (triangleTranslated.point[0].z - camera.z) < 0.0f)
+        {
+
+            // Illumination
+            vec3_t light_direction = { 0.0f, 0.0f, -1.0f };
+            float l = sqrtf(light_direction.x*light_direction.x + light_direction.y*light_direction.y + light_direction.z*light_direction.z);
+            light_direction.x /= l; light_direction.y /= l; light_direction.z /= l;
+
+            // How similar is normal to light direction
+            dp = normal.x * light_direction.x + normal.y * light_direction.y + normal.z * light_direction.z;
+
+            // Projection
+            multiply_matrix_vector(&triangleTranslated.point[0], &triangleProj.point[0], &mat_proj);
+            multiply_matrix_vector(&triangleTranslated.point[1], &triangleProj.point[1], &mat_proj);
+            multiply_matrix_vector(&triangleTranslated.point[2], &triangleProj.point[2], &mat_proj);
+
+            // Scale into view
+            triangleProj.point[0].x += 1.0f; triangleProj.point[0].y += 1.0f;
+            triangleProj.point[1].x += 1.0f; triangleProj.point[1].y += 1.0f;
+            triangleProj.point[2].x += 1.0f; triangleProj.point[2].y += 1.0f;
+
+            triangleProj.point[0].x *= 0.5f * (float)screen_width;
+            triangleProj.point[0].y *= 0.5f * (float)screen_height;
+            triangleProj.point[1].x *= 0.5f * (float)screen_width;
+            triangleProj.point[1].y *= 0.5f * (float)screen_height;
+            triangleProj.point[2].x *= 0.5f * (float)screen_width;
+            triangleProj.point[2].y *= 0.5f * (float)screen_height;
+        }
         // Rasterize triangle
-		DrawTriangle(renderer, 
+
+        FillTriangle(renderer, 
                      (int) triangleProj.point[0].x, (int) triangleProj.point[0].y,
 				     (int) triangleProj.point[1].x, (int) triangleProj.point[1].y,
-				     (int) triangleProj.point[2].x, (int) triangleProj.point[2].y
+				     (int) triangleProj.point[2].x, (int) triangleProj.point[2].y,
+                     dp
                     );
+
+/*  	    DrawTriangle(renderer, 
+                    (int) triangleProj.point[0].x, (int) triangleProj.point[0].y,
+                    (int) triangleProj.point[1].x, (int) triangleProj.point[1].y,
+                    (int) triangleProj.point[2].x, (int) triangleProj.point[2].y
+                );  */
     } 
+
+
+
+
 }
