@@ -5,7 +5,10 @@
 #include <SDL3/SDL.h>
 #include <sdl_backend.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <math.h>
+
+#define MODEL_TRI_COUNT 105
 
 typedef struct
 {
@@ -25,7 +28,7 @@ typedef struct
 
 typedef struct
 { 
-    triangle_t triangle[200]; //TODO: change to malloc
+    triangle_t triangle[MODEL_TRI_COUNT]; //TODO: change to malloc
 } mesh_t;
 
 typedef struct
@@ -107,8 +110,7 @@ int load_obj(char *file_name, mesh_t *input_model)
 void render_init(int screen_width,int screen_height)
 {
 
-    load_obj("C:/hobby/share/render/backup/VideoShip.obj", &model);
-
+    load_obj("C:/hobby/share/render/models/VideoShip.obj", &model);
 
     // cube model
 /*     
@@ -169,6 +171,8 @@ void multiply_matrix_vector(vec3_t * input, vec3_t * output, mat4_t * matrix)
 triangle_t origin, triangleProj, triangleTranslated, triRotatedZ, triRotatedZX;
 vec3_t camera;
 
+int comp (const void * elem1, const void * elem2);
+
 void render_update(SDL_Renderer *renderer, int screen_width, int screen_height, int elapsed_time_ms)
 {
     memset(&camera, 0, sizeof(camera.x) * 3);
@@ -195,9 +199,11 @@ void render_update(SDL_Renderer *renderer, int screen_width, int screen_height, 
     matRotX.matrix[2][2] = cosf(fTheta * 0.5f);
     matRotX.matrix[3][3] = 1;
 
+	// Store triangles for rastering later
+	triangle_t vecTrianglesToRaster[MODEL_TRI_COUNT];
+
     //drow triangles
-    int size = 105; //TODO: change
-    for (int i = 0; i < size; i++)
+    for (int i = 0; i < MODEL_TRI_COUNT; i++) //TODO: change size
     {
         origin = model.triangle[i];
 
@@ -237,7 +243,6 @@ void render_update(SDL_Renderer *renderer, int screen_width, int screen_height, 
         float l = sqrtf(normal.x*normal.x + normal.y*normal.y + normal.z*normal.z);
         normal.x /= l; normal.y /= l; normal.z /= l; //TODO: draw normals
 
-
         float dp;
 
 		if( normal.x * (triangleTranslated.point[0].x - camera.x) + 
@@ -276,23 +281,38 @@ void render_update(SDL_Renderer *renderer, int screen_width, int screen_height, 
         triangleProj.color.g = dp;
         triangleProj.color.b = dp;
 
-
-        FillTriangle(renderer, 
-                     (int) triangleProj.point[0].x, (int) triangleProj.point[0].y,
-				     (int) triangleProj.point[1].x, (int) triangleProj.point[1].y,
-				     (int) triangleProj.point[2].x, (int) triangleProj.point[2].y,
-                     (SDL_FColor) {.r = triangleProj.color.r, .g = triangleProj.color.g, .b = triangleProj.color.b, .a = triangleProj.color.a}
-                    );
-
-  	    DrawTriangle(renderer, 
-                    (int) triangleProj.point[0].x, (int) triangleProj.point[0].y,
-                    (int) triangleProj.point[1].x, (int) triangleProj.point[1].y,
-                    (int) triangleProj.point[2].x, (int) triangleProj.point[2].y,
-                    (SDL_FColor) {.r = 0.0f, .g = 0.0f, .b = 0.0f, .a = 0.0f}
-                );  
+        vecTrianglesToRaster[i] = triangleProj;
     } 
 
+	// Sort triangles from back to front
+    qsort(vecTrianglesToRaster, MODEL_TRI_COUNT, sizeof(triangle_t), comp);
 
+    // Rasterize triangle
+    for (int i = 0; i < MODEL_TRI_COUNT; i++) //TODO: change size
+    {
+        FillTriangle(renderer, 
+                    (int) vecTrianglesToRaster[i].point[0].x, (int) vecTrianglesToRaster[i].point[0].y,
+                    (int) vecTrianglesToRaster[i].point[1].x, (int) vecTrianglesToRaster[i].point[1].y,
+                    (int) vecTrianglesToRaster[i].point[2].x, (int) vecTrianglesToRaster[i].point[2].y,
+                    (SDL_FColor) {.r = vecTrianglesToRaster[i].color.r, .g = vecTrianglesToRaster[i].color.g, .b = vecTrianglesToRaster[i].color.b, .a = vecTrianglesToRaster[i].color.a}
+                );
 
+/*   	    DrawTriangle(renderer, 
+                    (int) vecTrianglesToRaster[i].point[0].x, (int) vecTrianglesToRaster[i].point[0].y,
+                    (int) vecTrianglesToRaster[i].point[1].x, (int) vecTrianglesToRaster[i].point[1].y,
+                    (int) vecTrianglesToRaster[i].point[2].x, (int) vecTrianglesToRaster[i].point[2].y,
+                    (SDL_FColor) {.r = 0.0f, .g = 0.0f, .b = 0.0f, .a = 0.0f}
+                );   */
+    }
+}
 
+int comp (const void * elem1, const void * elem2) 
+{
+    const triangle_t *f = (const triangle_t*) elem1;
+    const triangle_t *s = (const triangle_t*) elem2;
+
+    float z1 = (f->point[0].z + f->point[1].z + f->point[2].z) / 3.0f;
+    float z2 = (s->point[0].z + s->point[1].z + s->point[2].z) / 3.0f;
+
+    return z1 < z2;
 }

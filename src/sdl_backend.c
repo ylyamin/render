@@ -50,8 +50,6 @@ SDL_AppResult SDL_AppIterate(void *appstate)
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, SDL_ALPHA_OPAQUE);    /* black, full alpha */
     SDL_RenderClear(renderer);  /* clear the window to the draw color. */
     
-    SDL_SetRenderDrawColor(renderer, 255, 255, 255, SDL_ALPHA_OPAQUE);  /* white, full alpha */
-
     render_update(renderer, WIDTH, HEIGHT, SDL_NS_TO_MS(SDL_GetTicksNS()));
 
     SDL_RenderPresent(renderer);    /* put the newly-cleared rendering on the screen. */
@@ -78,7 +76,7 @@ void FillTriangle(SDL_Renderer *renderer, int x1, int y1, int x2, int y2, int x3
                             {.position = {.x = x1, .y = y1}, .color = color},
                             {.position = {.x = x2, .y = y2}, .color = color},
                             {.position = {.x = x3, .y = y3}, .color = color}
-                            };
+                            };                 
     SDL_RenderGeometry(renderer, NULL, vertices, 3, NULL, 0);
 }
 
