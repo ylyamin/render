@@ -35,7 +35,7 @@ OBDUMP = objdump
 SIZE = size
 
 CFLAGS =
-LFLAGS = -lSDL3
+LFLAGS = -lregex -lSDL3
 
 # Sources
 OBJS = $(SRC:%=$(BUILD_DIR)/%.o)
