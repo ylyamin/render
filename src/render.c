@@ -2,140 +2,22 @@
  * File: render.c
  * Author: ylyamin
  */
-#include <SDL3/SDL.h>
-#include <sdl_backend.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
 
-#define MODEL_TRI_COUNT 105
-
-typedef struct
-{
-    float x, y, z;
-} vec3_t;
-
-typedef struct
-{
-    float r, g, b, a;
-} color_t;
-
-typedef struct
-{
-    vec3_t  point[3];
-    color_t color;
-} triangle_t;
-
-typedef struct
-{ 
-    triangle_t triangle[MODEL_TRI_COUNT]; //TODO: change to malloc
-} mesh_t;
-
-typedef struct
-{
-    float matrix[4][4];
-} mat4_t;
-
+#include <SDL3/SDL.h>
+#include <sdl_backend.h>
+#include <algebra.h>
+#include <model_loader.h>
 
 mesh_t model;
 mat4_t mat_proj, matRotZ, matRotX;
 
-#include <string.h>
-#include <regex.h>
-
-int extract_string_from_obj(char *string, char *regex_pattern)
-{
-    regex_t regex;
-    regmatch_t match;
-
-    // Compile the regular expression
-    if (regcomp(&regex, regex_pattern, REG_EXTENDED) != 0) {
-        printf("Could not compile regex\n");
-    }
-
-    if (regexec(&regex, string, 1, &match, 0) == 0) {
-        // A match was found
-        int start = match.rm_so;
-        int end = match.rm_eo;
-        int length = end - start;
-
-        if (string != NULL) {
-            strncpy(string, string + start + 2, length);
-            return 1;
-        } else {
-            return 0;
-        }
-    }
-    return 0;
-}
-
-
-int load_obj(char *file_name, mesh_t *input_model)
-{
-    FILE *fp = fopen(file_name,"r");
-
-    if(fp == NULL) {
-        printf("Not able to open file\n\r");
-        return 0;
-    }
-
-    int i=1,j=0,a,b,c;
-    char string[200];
-    vec3_t vertex[200]; //TODO: change to chunks load
-
-    while(fgets(string, sizeof(string), fp)) 
-    {
-        if(extract_string_from_obj( string, "^[?:v][ ][-]?(\\d*\\.\\d+)[ ][-]?(\\d*\\.\\d+)[ ][-]?(\\d*\\.\\d+)")){
-            sscanf(string, "%f %f %f", &vertex[i].x, &vertex[i].y, &vertex[i].z);
-            i++;
-        }
-
-        if(extract_string_from_obj( string, "^[?:f][ ][-]?(\\d*)[ ][-]?(\\d*)[ ][-]?(\\d*)")){
-            sscanf(string, "%d %d %d", &a, &b, &c);
-            input_model->triangle[j].point[0] = vertex[a];
-            input_model->triangle[j].point[1] = vertex[b];
-            input_model->triangle[j].point[2] = vertex[c];
-            input_model->triangle[j].color = (color_t){1.0f , 1.0f, 1.0f, 1.0f};
-            j++;
-        }
-    }
-
-    if(j){
-        return 1;
-    }else{
-        return 0;
-    }
-}
-
 void render_init(int screen_width,int screen_height)
 {
-
-    load_obj("C:/hobby/share/render/models/VideoShip.obj", &model);
-
-    // cube model
-/*     
-    model = (mesh_t){ 
-        (triangle_t) 
-        //SOUTH
-        { 0.0f, 0.0f, 0.0f,    0.0f, 1.0f, 0.0f,    1.0f, 1.0f, 0.0f,   1.0f, 1.0f, 1.0f, 1.0f},
-        { 0.0f, 0.0f, 0.0f,    1.0f, 1.0f, 0.0f,    1.0f, 0.0f, 0.0f,   1.0f, 1.0f, 1.0f, 1.0f},
-        // EAST                                                    
-        { 1.0f, 0.0f, 0.0f,    1.0f, 1.0f, 0.0f,    1.0f, 1.0f, 1.0f,   1.0f, 1.0f, 1.0f, 1.0f},
-        { 1.0f, 0.0f, 0.0f,    1.0f, 1.0f, 1.0f,    1.0f, 0.0f, 1.0f,   1.0f, 1.0f, 1.0f, 1.0f},
-        // NORTH                                                   
-        { 1.0f, 0.0f, 1.0f,    1.0f, 1.0f, 1.0f,    0.0f, 1.0f, 1.0f,   1.0f, 1.0f, 1.0f, 1.0f},
-        { 1.0f, 0.0f, 1.0f,    0.0f, 1.0f, 1.0f,    0.0f, 0.0f, 1.0f,   1.0f, 1.0f, 1.0f, 1.0f},
-        // WEST                                                    
-        { 0.0f, 0.0f, 1.0f,    0.0f, 1.0f, 1.0f,    0.0f, 1.0f, 0.0f,   1.0f, 1.0f, 1.0f, 1.0f},
-        { 0.0f, 0.0f, 1.0f,    0.0f, 1.0f, 0.0f,    0.0f, 0.0f, 0.0f,   1.0f, 1.0f, 1.0f, 1.0f},
-        // TOP                                                     
-        { 0.0f, 1.0f, 0.0f,    0.0f, 1.0f, 1.0f,    1.0f, 1.0f, 1.0f,   1.0f, 1.0f, 1.0f, 1.0f},
-        { 0.0f, 1.0f, 0.0f,    1.0f, 1.0f, 1.0f,    1.0f, 1.0f, 0.0f,   1.0f, 1.0f, 1.0f, 1.0f},
-        // BOTTOM                                                  
-        { 1.0f, 0.0f, 1.0f,    0.0f, 0.0f, 1.0f,    0.0f, 0.0f, 0.0f,   1.0f, 1.0f, 1.0f, 1.0f},
-        { 1.0f, 0.0f, 1.0f,    0.0f, 0.0f, 0.0f,    1.0f, 0.0f, 0.0f,   1.0f, 1.0f, 1.0f, 1.0f},
-    }; 
-*/
+    load_obj_model("C:/hobby/share/render/models/VideoShip.obj", &model);
+    //load_cube_model(&model);
 
     //Projection matrix
     float fNear = 0.1f;
@@ -149,23 +31,11 @@ void render_init(int screen_width,int screen_height)
     mat_proj.matrix[0][0] = fAspectRatio * fFovRad,
 	mat_proj.matrix[1][1] = fFovRad,
 	mat_proj.matrix[2][2] = fFar / (fFar - fNear),
-	mat_proj.matrix[2][3] = 1.0f,
 	mat_proj.matrix[3][2] = (-fFar * fNear) / (fFar - fNear),
+    mat_proj.matrix[2][3] = 1.0f,
+    mat_proj.matrix[3][3] = 0.0f,
  
-    printf("render init complite\n\r");
-}
-
-void multiply_matrix_vector(vec3_t * input, vec3_t * output, mat4_t * matrix)
-{
-    output->x = input->x * matrix->matrix[0][0] + input->y * matrix->matrix[1][0] + input->z * matrix->matrix[2][0] + matrix->matrix[3][0];
-    output->y = input->x * matrix->matrix[0][1] + input->y * matrix->matrix[1][1] + input->z * matrix->matrix[2][1] + matrix->matrix[3][1];
-    output->z = input->x * matrix->matrix[0][2] + input->y * matrix->matrix[1][2] + input->z * matrix->matrix[2][2] + matrix->matrix[3][2];
-    float w   = input->x * matrix->matrix[0][3] + input->y * matrix->matrix[1][3] + input->z * matrix->matrix[2][3] + matrix->matrix[3][3];
-
-    if (w != 0.0f)
-    {
-        output->x /= w; output->y /= w; output->z /= w;
-    }
+    printf("Render init complite\n\r");
 }
 
 triangle_t origin, triangleProj, triangleTranslated, triRotatedZ, triRotatedZX;
@@ -175,7 +45,7 @@ int comp (const void * elem1, const void * elem2);
 
 void render_update(SDL_Renderer *renderer, int screen_width, int screen_height, int elapsed_time_ms)
 {
-    memset(&camera, 0, sizeof(camera.x) * 3);
+    memset(&camera, 0, sizeof(camera.x) * 4);
 
 	// Set up rotation matrices
     float fTheta = 0.001f * elapsed_time_ms;
@@ -188,16 +58,16 @@ void render_update(SDL_Renderer *renderer, int screen_width, int screen_height, 
     matRotZ.matrix[0][1] = sinf(fTheta);
     matRotZ.matrix[1][0] = -sinf(fTheta);
     matRotZ.matrix[1][1] = cosf(fTheta);
-    matRotZ.matrix[2][2] = 1;
-    matRotZ.matrix[3][3] = 1;
+    matRotZ.matrix[2][2] = 1.0f;
+    matRotZ.matrix[3][3] = 1.0f;
 
     // Rotation X
-    matRotX.matrix[0][0] = 1;
+    matRotX.matrix[0][0] = 1.0f;
     matRotX.matrix[1][1] = cosf(fTheta * 0.5f);
     matRotX.matrix[1][2] = sinf(fTheta * 0.5f);
     matRotX.matrix[2][1] = -sinf(fTheta * 0.5f);
     matRotX.matrix[2][2] = cosf(fTheta * 0.5f);
-    matRotX.matrix[3][3] = 1;
+    matRotX.matrix[3][3] = 1.0f;
 
 	// Store triangles for rastering later
 	triangle_t vecTrianglesToRaster[MODEL_TRI_COUNT];
@@ -208,15 +78,15 @@ void render_update(SDL_Renderer *renderer, int screen_width, int screen_height, 
         origin = model.triangle[i];
 
         // Rotate in Z-Axis
-        multiply_matrix_vector(&origin.point[0], &triRotatedZ.point[0], &matRotZ);
-        multiply_matrix_vector(&origin.point[1], &triRotatedZ.point[1], &matRotZ);
-        multiply_matrix_vector(&origin.point[2], &triRotatedZ.point[2], &matRotZ);
+        triRotatedZ.point[0] = matrix_multiply_vector(&matRotZ, &origin.point[0]);
+        triRotatedZ.point[1] = matrix_multiply_vector(&matRotZ, &origin.point[1]);
+        triRotatedZ.point[2] = matrix_multiply_vector(&matRotZ, &origin.point[2]);
         triRotatedZ.color = origin.color;
 
         // Rotate in X-Axis
-        multiply_matrix_vector(&triRotatedZ.point[0], &triRotatedZX.point[0], &matRotX);
-        multiply_matrix_vector(&triRotatedZ.point[1], &triRotatedZX.point[1], &matRotX);
-        multiply_matrix_vector(&triRotatedZ.point[2], &triRotatedZX.point[2], &matRotX);
+        triRotatedZX.point[0] = matrix_multiply_vector(&matRotX, &triRotatedZ.point[0]);
+        triRotatedZX.point[1] = matrix_multiply_vector(&matRotX, &triRotatedZ.point[1]);
+        triRotatedZX.point[2] = matrix_multiply_vector(&matRotX, &triRotatedZ.point[2]);
         triRotatedZX.color = triRotatedZ.color;
 
         // Offset into the screen
@@ -251,7 +121,7 @@ void render_update(SDL_Renderer *renderer, int screen_width, int screen_height, 
         {
 
             // Illumination
-            vec3_t light_direction = { 0.0f, 0.0f, -1.0f };
+            vec3_t light_direction = { 0.0f, 0.0f, -1.0f, 1.0f };
             float l = sqrtf(light_direction.x*light_direction.x + light_direction.y*light_direction.y + light_direction.z*light_direction.z);
             light_direction.x /= l; light_direction.y /= l; light_direction.z /= l;
 
@@ -259,9 +129,9 @@ void render_update(SDL_Renderer *renderer, int screen_width, int screen_height, 
             dp = normal.x * light_direction.x + normal.y * light_direction.y + normal.z * light_direction.z;
 
             // Projection
-            multiply_matrix_vector(&triangleTranslated.point[0], &triangleProj.point[0], &mat_proj);
-            multiply_matrix_vector(&triangleTranslated.point[1], &triangleProj.point[1], &mat_proj);
-            multiply_matrix_vector(&triangleTranslated.point[2], &triangleProj.point[2], &mat_proj);
+            triangleProj.point[0] = matrix_multiply_vector(&mat_proj, &triangleTranslated.point[0]);
+            triangleProj.point[1] = matrix_multiply_vector(&mat_proj, &triangleTranslated.point[1]);
+            triangleProj.point[2] = matrix_multiply_vector(&mat_proj, &triangleTranslated.point[2]);
             triangleProj.color = triangleTranslated.color;
 
             // Scale into view

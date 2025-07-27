@@ -21,6 +21,8 @@ endif
 # Sources
 SRC +=	$(SRC_DIR)/sdl_backend.c
 SRC +=	$(SRC_DIR)/render.c
+SRC +=	$(SRC_DIR)/algebra.c
+SRC +=	$(SRC_DIR)/model_loader.c
 INC +=	$(SRC_DIR)
 
 #include $(SRC_DIR)/components/Makefile
