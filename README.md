@@ -18,3 +18,6 @@ gcc hello.c -o hello.exe -lSDL3
 3. resilt
 
 ![result](doc/result.gif)
+
+4. Docs:
+Foundations of Game Engine Development, Eric Lengyel
