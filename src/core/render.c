@@ -2,63 +2,89 @@
  * File: render.c
  * Author: ylyamin
  * Per frame: rotate, move into view, cull back faces, light, project,
- * sort back to front (painter's algorithm), draw.
+ * sort back to front (painter's algorithm), rasterize into the framebuffer.
  */
-#include <stdio.h>
 #include <stdlib.h>
 
 #include <render.h>
-#include <sdl_backend.h>
+#include <raster.h>
 #include <math3d.h>
 #include <model_loader.h>
 
-#define MODEL_FILE      "models/VideoShip.obj"
 #define MODEL_DISTANCE  8.0f    /* model moved this far into the screen */
+#define BACKGROUND      RASTER_ARGB(255, 0, 0, 0)
 
 static mesh_t model;
 static mat4_t mat_proj;
-static triangle_t *to_raster;  /* visible triangles of the current frame */
+static triangle_t *to_raster;   /* visible triangles of the current frame */
+static float *depth;            /* their average z, sort key */
+static int screen_width, screen_height;
 
-int render_init(int screen_width, int screen_height)
+int render_init(const char *obj_text, size_t obj_length, int width, int height)
 {
-    if (!load_obj_model(MODEL_FILE, &model))
+    if (!load_obj_model(obj_text, obj_length, &model))
         return 0;
     //load_cube_model(&model);
 
     to_raster = malloc(sizeof(*to_raster) * (size_t)model.count);
-    if (!to_raster) {
-        free_model(&model);
+    depth = malloc(sizeof(*depth) * (size_t)model.count);
+    if (!to_raster || !depth) {
+        render_quit();
         return 0;
     }
 
-    mat_proj = matrix_make_projection(90.0f, (float)screen_height / (float)screen_width, 0.1f, 1000.0f);
-
-    printf("Render init complete: %d triangles\n", model.count);
+    screen_width = width;
+    screen_height = height;
+    mat_proj = matrix_make_projection(90.0f, (float)height / (float)width, 0.1f, 1000.0f);
     return 1;
+}
+
+int render_triangles(void)
+{
+    return model.count;
 }
 
 void render_quit(void)
 {
     free(to_raster);
+    free(depth);
     to_raster = NULL;
+    depth = NULL;
     free_model(&model);
 }
 
-/* qsort: farther triangles (bigger average z) first */
-static int compare_depth(const void *elem1, const void *elem2)
+/* Shell sort, farther (bigger z) first; no qsort on bare metal */
+static void sort_back_to_front(triangle_t *tri, float *key, int n)
 {
-    const triangle_t *f = elem1;
-    const triangle_t *s = elem2;
+    static const int gaps[] = { 701, 301, 132, 57, 23, 10, 4, 1 };
 
-    float z1 = (f->point[0].z + f->point[1].z + f->point[2].z) / 3.0f;
-    float z2 = (s->point[0].z + s->point[1].z + s->point[2].z) / 3.0f;
-
-    return (z1 < z2) - (z1 > z2);
+    for (unsigned g = 0; g < sizeof(gaps) / sizeof(gaps[0]); g++) {
+        int gap = gaps[g];
+        for (int i = gap; i < n; i++) {
+            triangle_t t = tri[i];
+            float k = key[i];
+            int j = i;
+            for (; j >= gap && key[j - gap] < k; j -= gap) {
+                tri[j] = tri[j - gap];
+                key[j] = key[j - gap];
+            }
+            tri[j] = t;
+            key[j] = k;
+        }
+    }
 }
 
-void render_update(SDL_Renderer *renderer, int screen_width, int screen_height, Uint64 elapsed_time_ms)
+static uint32_t shade(float brightness, float alpha)
 {
-    float theta = 0.001f * (float)elapsed_time_ms;
+    if (brightness < 0.0f) brightness = 0.0f;
+    if (brightness > 1.0f) brightness = 1.0f;
+    uint32_t c = (uint32_t)(brightness * 255.0f + 0.5f);
+    return RASTER_ARGB((uint32_t)(alpha * 255.0f + 0.5f), c, c, c);
+}
+
+void render_frame(const framebuffer_t *fb, uint32_t time_ms)
+{
+    float theta = 0.001f * (float)time_ms;
     mat4_t rot_z = matrix_make_rotation_z(theta);
     mat4_t rot_x = matrix_make_rotation_x(theta * 0.5f);
 
@@ -104,20 +130,20 @@ void render_update(SDL_Renderer *renderer, int screen_width, int screen_height, 
         }
         proj.color = (color_t){ dp, dp, dp, model.triangle[i].color.a };
 
+        depth[visible] = (proj.point[0].z + proj.point[1].z + proj.point[2].z) / 3.0f;
         to_raster[visible++] = proj;
     }
 
     // Painter's algorithm: draw from back to front
-    qsort(to_raster, (size_t)visible, sizeof(*to_raster), compare_depth);
+    sort_back_to_front(to_raster, depth, visible);
 
+    raster_clear(fb, BACKGROUND);
     for (int i = 0; i < visible; i++)
     {
         const triangle_t *t = &to_raster[i];
-        fill_triangle(renderer,
-                      t->point[0].x, t->point[0].y,
-                      t->point[1].x, t->point[1].y,
-                      t->point[2].x, t->point[2].y,
-                      (SDL_FColor){ t->color.r, t->color.g, t->color.b, t->color.a });
-        //draw_triangle(renderer, ..., (SDL_FColor){ 0.0f, 0.0f, 0.0f, 1.0f });  /* wireframe */
+        raster_fill_triangle(fb, t->point[0].x, t->point[0].y,
+                                 t->point[1].x, t->point[1].y,
+                                 t->point[2].x, t->point[2].y,
+                                 shade(t->color.r, t->color.a));
     }
 }
