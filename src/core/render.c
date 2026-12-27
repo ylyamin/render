@@ -12,6 +12,7 @@
 #include <model_loader.h>
 
 #define MODEL_DISTANCE  8.0f    /* model moved this far into the screen */
+#define MODEL_SIZE      9.0f    /* every model scaled to this largest side */
 #define BACKGROUND      RASTER_ARGB(255, 0, 0, 0)
 
 static mesh_t model;
@@ -20,11 +21,44 @@ static triangle_t *to_raster;   /* visible triangles of the current frame */
 static float *depth;            /* their average z, sort key */
 static int screen_width, screen_height;
 
+/* Center the model on its bounding box and scale its largest side to size:
+ * models made in any units fill the screen the same way */
+static void fit_model(mesh_t *mesh, float size)
+{
+    vec3_t lo = mesh->triangle[0].point[0], hi = lo;
+
+    for (int i = 0; i < mesh->count; i++)
+        for (int k = 0; k < 3; k++) {
+            const vec3_t *p = &mesh->triangle[i].point[k];
+            if (p->x < lo.x) lo.x = p->x;
+            if (p->y < lo.y) lo.y = p->y;
+            if (p->z < lo.z) lo.z = p->z;
+            if (p->x > hi.x) hi.x = p->x;
+            if (p->y > hi.y) hi.y = p->y;
+            if (p->z > hi.z) hi.z = p->z;
+        }
+
+    vec3_t center = { (lo.x + hi.x) * 0.5f, (lo.y + hi.y) * 0.5f, (lo.z + hi.z) * 0.5f, 1.0f };
+    float extent = hi.x - lo.x;
+    if (hi.y - lo.y > extent) extent = hi.y - lo.y;
+    if (hi.z - lo.z > extent) extent = hi.z - lo.z;
+    float scale = extent > 0.0f ? size / extent : 1.0f;
+
+    for (int i = 0; i < mesh->count; i++)
+        for (int k = 0; k < 3; k++) {
+            vec3_t *p = &mesh->triangle[i].point[k];
+            p->x = (p->x - center.x) * scale;
+            p->y = (p->y - center.y) * scale;
+            p->z = (p->z - center.z) * scale;
+        }
+}
+
 int render_init(const char *obj_text, size_t obj_length, int width, int height)
 {
     if (!load_obj_model(obj_text, obj_length, &model))
         return 0;
     //load_cube_model(&model);
+    fit_model(&model, MODEL_SIZE);
 
     to_raster = malloc(sizeof(*to_raster) * (size_t)model.count);
     depth = malloc(sizeof(*depth) * (size_t)model.count);

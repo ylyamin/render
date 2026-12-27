@@ -11,7 +11,7 @@
 
 #define WIDTH       2000
 #define HEIGHT      1000
-#define MODEL_FILE  "models/VideoShip.obj"
+#define MODEL_FILE  "models/f22.obj"    /* default, or the first argument */
 
 static SDL_Window *window = NULL;
 static SDL_Renderer *renderer = NULL;
@@ -21,7 +21,8 @@ static uint32_t *pixels = NULL;
 /* Once at startup */
 SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[])
 {
-    (void)appstate; (void)argc; (void)argv;
+    (void)appstate;
+    const char *model = (argc > 1) ? argv[1] : MODEL_FILE;
 
     if (!SDL_CreateWindowAndRenderer("render", WIDTH, HEIGHT, 0, &window, &renderer)) {
         SDL_Log("Couldn't create window and renderer: %s", SDL_GetError());
@@ -38,18 +39,18 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[])
     }
 
     size_t length;
-    char *obj = SDL_LoadFile(MODEL_FILE, &length);
+    char *obj = SDL_LoadFile(model, &length);
     if (!obj) {
-        SDL_Log("Couldn't load %s: %s", MODEL_FILE, SDL_GetError());
+        SDL_Log("Couldn't load %s: %s", model, SDL_GetError());
         return SDL_APP_FAILURE;
     }
     int ok = render_init(obj, length, WIDTH, HEIGHT);
     SDL_free(obj);
     if (!ok) {
-        SDL_Log("No triangles in %s", MODEL_FILE);
+        SDL_Log("No triangles in %s", model);
         return SDL_APP_FAILURE;
     }
-    SDL_Log("Render init complete: %d triangles", render_triangles());
+    SDL_Log("Render init complete: %s, %d triangles", model, render_triangles());
     return SDL_APP_CONTINUE;
 }
 
