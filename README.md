@@ -33,3 +33,4 @@ src/port/sdl/  Windows: window, file loading, shows the frames
 
 - *Foundations of Game Engine Development*, Eric Lengyel
 - [Code-It-Yourself! 3D Graphics Engine](https://www.youtube.com/watch?v=ih20l3pJoeU), javidx9 (OneLoneCoder)
+- `models/f22.obj` from [pr0g/pikuma-3d-graphics](https://github.com/pr0g/pikuma-3d-graphics/blob/main/assets/f22.obj)
